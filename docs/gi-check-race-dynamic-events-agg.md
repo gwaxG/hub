@@ -1,7 +1,7 @@
 ---
 repo: [football, skcr-utils, wilson]
 mr: [football!1734, skcr-utils!207]
-verified_at: 2026-11-24
+verified_at: 2026-12-14
 ---
 
 # GI check race: dynamic_events_agg reads dynamic_events_v2_check before wilson writes it
@@ -22,7 +22,9 @@ verified_at: 2026-11-24
   wilson relaunch / `dynamic_events_epv_historical_recompute` start it without any check → keep a DB fallback.
 - Same async-write pattern, lower risk (larger gap): `get_gi_quality_index` reads
   `tracking_extra_v3_*_quality_index`; `get_shot_goal_synchro_details` reads `gi_*_event_provider_used`.
-- Fix (football !1734 + skcr-utils !207): `minutes_and_quality_check` outputs `{gi_check_passed}` (QC
+- STATUS 2026-12-14: both MRs were CLOSED UNMERGED and their branches deleted (cleanup); the race is still unfixed on
+  football `main` (no `gi_check_passed` anywhere). The design below was QA-validated and can be redone from this note.
+- Fix design (football !1734 + skcr-utils !207, closed): `minutes_and_quality_check` outputs `{gi_check_passed}` (QC
   `dynamic_events_v3_check`, null when skipped) → GI v3 / main pass it to `dynamic_events_agg` (optional input,
   Choice IsPresent, default null) → each of the 7 aggregate lambdas has a local payload field `gi_check_passed` and
   calls ONE method, `AbstractFootballPipelineHandler.resolve_gi_check_passed(DataCollection, VideoDataCollection)`
