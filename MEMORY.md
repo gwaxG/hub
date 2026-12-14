@@ -65,6 +65,7 @@ its line here in the same change. Line format: `- [title](docs/slug.md) — one-
 - [Validating match creation on dev](docs/match-creation-dev-validation.md) — dev crons off → invoke with {"competitionedition_id"}, dev writes prod Vidic, make matches incomplete to re-run, capture Vidic payload without writing
 - [Heimspiel vs SICS/SmrtStats in Forest Admin](docs/heimspiel-vs-all.md) — CompetitionEdition match-creation UI compared across providers
 - [Backend serving Grafana dashboard + alert rules](docs/wilson-backend-serving-grafana-sync.md) — prod dashboard via grafana-dashboards !132 (open), dev draft deleted !122, wilson copies removed wilson !2967; 401/403 + health rules via SNS, check through the API
+- [Player career history](docs/player-career-history.md) — tasks 4699/4703: staff-only `Player.career_history` from Heimspiel team_person on our teams, rebuilt by the metadata cron (wilson !3068, son 0.112.0); FMS mirrors it in place (!31, draft); review points
 - [Wilson player metadata cron](docs/wilson-player-metadata-cron.md) — Heimspiel player sync + per-field `metadata_source` locks live in wilson; weekly ECS cron Tuesdays 09:00 UTC (!2832, merged), warnings only; FMS ingestion is create-only
 - [NCAA lineups vs Heimspiel](docs/ncaa-lineups-vs-heimspiel.md) — read-only `evaluate_ncaa_lineups` command (unmerged branch); mapping, minute and position conventions
 - [Match uniqueness window](docs/match-uniqueness-window.md) — duplicate guard for Gaffer/Forest/merge_teams: ±24h home/away pair (was 12h), wilson !2695
