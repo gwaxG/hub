@@ -8,7 +8,7 @@ verified_at: 2026-12-14
 
 A golden goal in the first extra-time half ends the match with 3 periods (2 halves + 1 ET half). Notion task 4372. Context: [Configurable extra time half duration](configurable-extra-time-half-duration.md).
 
-Status on 2026-12-14: wilson!2968 is merged (2026-12-08). The ticket is a wilson ticket: CV, Physical and GI adapt their own parts. football!1769 is still an open draft that only pins a son prerelease in `pipeline_checks_before_start` (its title is stale). The library MRs skcr-models!98, recognition-utils!23 and team-recognition!39 were closed unmerged. A 3-period match passes wilson and the pipeline Checks, then fails in `football_pre_processing` with `PeriodStartsCountError`. No green 3-period run exists.
+Status on 2026-12-14: wilson!2968 is merged (2026-12-08). The ticket is a wilson ticket: CV, Physical and GI adapt their own parts. football!1769 (a son prerelease pin in `pipeline_checks_before_start`, used for QA only) and the library MRs skcr-models!98, recognition-utils!23 and team-recognition!39 were closed unmerged; their branches are deleted. A 3-period match passes wilson and the pipeline Checks, then fails in `football_pre_processing` with `PeriodStartsCountError`. No green 3-period run exists.
 
 ## The shape
 
