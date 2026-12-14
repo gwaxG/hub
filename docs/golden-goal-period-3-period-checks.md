@@ -1,14 +1,31 @@
 ---
 repo: [wilson, football, skcr-models, recognition-utils, team-recognition, ball-in-play, possession-physical, football-epv]
-mr: [wilson!2968, football!1769]
+mr: [wilson!2968, football!1821, football!1798, football!1812, football!1824, skcr-models!103]
 verified_at: 2026-12-14
+source: https://skillcorner.slack.com/archives/C0B4N7YJSH4/p1794305048037119
 ---
 
-# 3-period matches (golden goal in period 3): what wilson accepts, what still blocks the pipeline
+# 3-period matches (golden goal in period 3): wilson and pipeline support
 
 A golden goal in the first extra-time half ends the match with 3 periods (2 halves + 1 ET half). Notion task 4372. Context: [Configurable extra time half duration](configurable-extra-time-half-duration.md).
 
-Status on 2026-12-14: wilson!2968 is merged (2026-12-08). The ticket is a wilson ticket: CV, Physical and GI adapt their own parts. football!1769 (a son prerelease pin in `pipeline_checks_before_start`, used for QA only) and the library MRs skcr-models!98, recognition-utils!23 and team-recognition!39 were closed unmerged; their branches are deleted. A 3-period match passes wilson and the pipeline Checks, then fails in `football_pre_processing` with `PeriodStartsCountError`. No green 3-period run exists.
+Status on 2026-12-14: done end to end, all merged.
+
+- wilson!2968 (merged 2026-12-08, son 0.108.0): wilson accepts and serves 3 periods.
+- skcr-models!103 (Kheo, merged 2026-12-08, 0.46.0): `Instructions.update_frames` accepts 2 to 4 period starts.
+- football!1798 and !1812 (Paul Nantas, merged 2026-12-07/08): GI tasks pass `half_duration` and `extra_time_half_duration` to their packages.
+- football!1821 (Kheo, merged 2026-12-10): 67 tasks + 3 step functions, 29 CV packages released as stables; the three "Check number periods" Choices route `[1, 2, 3]`.
+- football!1824 (Adrien, merged 2026-12-11): `check_video_instructions` accepts `second_extra_time_period: null`. Prod match 2103694 (NCAA, one ET period) failed on this before the fix.
+
+My own draft MRs (football!1769, skcr-models!98, recognition-utils!23, team-recognition!39) were closed unmerged and their branches deleted; the teams redid the fixes in their own MRs.
+
+Decisions per Slack (#ncaa-integration thread, unverified in code):
+
+- `extra_time_half_duration` is the theoretical duration from the competition edition (10 or 15). It never reflects a golden goal; the real end is the period end.
+- `home_team_side` has one entry per period (3 for a golden goal in period 3). Do not assume the length: old runs can leave other lengths.
+- Physical v3 does not deliver extra time; v4 does. Tracking and Dynamic Events v3 cover extra time. GI aggregates include extra-time periods (JB).
+- Until the release, operators created golden-goal matches without extra time and tagged them "golden goal"; Aaron Danino keeps the list. These NCAA matches, and all NCAA matches with extra time, must be relaunched.
+- Do not fake `video_provider` (e.g. `kheo`) to isolate test outputs: the pipeline then treats the match as a custom feed and fails on `VideoDataCollection matching query does not exist` in `Get GI quality index`.
 
 ## The shape
 
@@ -31,24 +48,9 @@ Gaffer entry points (the endpoints did not change, only the checks they call):
 
 Known gap: `first_extra_time_period` is `{start: <p3 start>, end: null}` for 3 periods. Period 2 and period 4 fall back to the `@match` end, period 3 does not. The shot replay detector in football reads this field.
 
-## Still open in the pipeline (handover list)
+## Where the pipeline assumed 4 periods (history)
 
-First failure: `football_pre_processing`, `PeriodStartsCountError: Invalid number of period bounds [...] (must be 2 for regular time or 4 with extra time)`.
-
-Fixes that existed in the closed MRs (prereleases remain on the index):
-
-- football SFN: the "Check number periods" Choice in `homography`, `tracking_and_bih` and standalone `players_tracking` must route to `[1, 2, 3]` when `second_extra_time_period` is null and `first_extra_time_period.start` is not. Today period 3 is dropped with no error.
-- skcr-models: `Instructions.update_frames` accepts 2 or 4 period starts only.
-- recognition-utils: `check_home_team_side_by_period` reads `period_4` when `period_3` exists.
-- team-recognition: `GoalkeeperIdentificator` pairs periods 3 and 4.
-
-Never fixed, found by GitLab blob search for `period_4` (snippets only):
-
-- `skillcorner/prediction/ball-in-play`: `src/ball_in_play/utils.py:61`, `src/ball_in_play/save_data/data.py:175` and `:196`. Confirmed `KeyError: 'period_4'` on dev in `football_extrapolation_v3-dev`.
-- `skillcorner/prediction/possession-physical`: `src/possession_physical/utils.py:53`, `src/possession_physical/save_data/data.py:99` and `:122` (near copy of ball-in-play).
-- `football-epv`: `src/football_epv/format_predictions/epv_model.py:25` reads `home_team_side_by_period['period_4']`.
-
-No crash expected, but the logic assumes 4 periods: `players-recognition` (pairs `period_3` with `period_4`), `gi-utils` (`PERIOD_OFFSET` up to `PERIOD_4: 105`), `team-recognition` goalkeeper "money time" (end of period 2 and period 4 only). Probably fine, they loop and skip missing names: `auto-events`, `gi-quality-check`, `event-synchronization-gi`, `touch-detection`. `physical-data-v4` is data-driven.
+Failure order met on dev before the fixes: `football_pre_processing` (`PeriodStartsCountError` from skcr-models), SFN period routing (period 3 dropped silently), recognition-utils `check_home_team_side_by_period`, team-recognition `GoalkeeperIdentificator`, ball-in-play `KeyError: 'period_4'` in `football_extrapolation_v3`, then possession-physical and football-epv (same read). football!1821 lists every task and package that changed.
 
 ## Traps met during QA
 
