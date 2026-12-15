@@ -21,6 +21,9 @@ MR ↔ ticket map, branches, worktrees, standing approvals and the iteration log
 2. Map each MR to its ticket(s). An MR with no ticket is reviewed against its own description. A ticket with no MR
    is a gap ("ticket part not implemented").
 3. Order the MRs by release chain: libs → son → wilson → football.
+4. Rename the session to `[Takeover] <semantic name>`, where the semantic name is the main feature or the solved
+   problem (e.g. `[Takeover] Player re-entry substitutions`). Use `mcp__ccd_session_mgmt__set_session_title`
+   (load it with `ToolSearch` if deferred).
 
 ## Phase 2: Review (read-only, agents in parallel)
 
