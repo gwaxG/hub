@@ -37,6 +37,7 @@ its line here in the same change. Line format: `- [title](docs/slug.md) — one-
 ## football
 
 - [Football custom stack data routing](docs/football-personal-stack-data-routing.md) — `mr-<iid>` / personal stacks: data buckets and dev DB/Vidic/Wilson API resolve to dev; pipeline outputs, SNS topic per stack; kit colour writes need dev
+- [Who launched a football run (start_sfn)](docs/football-start-sfn-who-launched.md) — requester in the start_sfn `Kwargs updated` log (dated stream prefix); missing when sizing crashes; match 231 negative player times break MatchInfos
 
 ## football-metadata-service
 
