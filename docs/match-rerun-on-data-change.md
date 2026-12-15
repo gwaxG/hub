@@ -1,7 +1,7 @@
 ---
 repo: [wilson]
 mr: [wilson!2981, wilson!2829]
-verified_at: 2026-11-27
+verified_at: 2026-12-15
 source: https://app.notion.com/p/4226552a98c981848706de15a33da973
 ---
 
@@ -152,3 +152,24 @@ Forest stadium action, `add_to_queue`) have unit tests only. QA at `81ff3035c` p
 Related: [gaffer-lineup-swap-rerun](gaffer-lineup-swap-rerun.md),
 [gi-v3-core-events-skipped-stale-gi](gi-v3-core-events-skipped-stale-gi.md),
 [son-release-on-merge](son-release-on-merge.md).
+
+## Takeover review of 2026-12-15 (head `d5611dac`, not ready)
+
+The branch sat 2.5 weeks and `main` moved under it: 74 commits behind, 12 conflicting files, `0294` migration taken
+(`0294_validationevent_instructions_timestamps_review` → this one becomes `0295`), son `0.112.0` on main (→ `0.113.0`).
+`main` changes the sweep must follow, not duplicate:
+- `son/match_launchability.py` (`get_launchable_items`, `NOT_RELAUNCHABLE_STATUSES`) is now the one plan for which runs
+  a relaunch starts; the branch's `custom_feed_relaunch.py` + `MatchRerun._runs` re-derive it by hand.
+- `relaunch_matches` now calls `retime_timeline_from_vidic` and passes `vidic_video_id=provider_vidic_video_id(match)`
+  (both in `gaffer/core/match_launch.py`, not in son), and `VidicUnavailableChecksError` means "retry may pass".
+- Lineup sheet: `TBD` position (`contract_position`) for a kickoff starter with the SUB role. The branch's change
+  detection reads `SUB` for him → every resave counts as a change, and `roles['TBD']` raises `KeyError`.
+
+Gaps found in review:
+- The football cron launch (`launch_football_pipeline`, `requester='cron'`) never consumes `rerun_flagged_at`, so a
+  match edited before its first run gets one redundant rerun 2 h after it.
+- Gaffer stadium preview counts `postmatch` only; the update schedules all but `not_available` (thread open).
+- Still not stamped: Gaffer timeline/period edits in the same save, `home_team_side`, Forest lineup actions.
+
+Takeover run: fixes on the existing branch by merging `main` (no rebase, no force-push), deploy to custom stack
+`mr-2981`. State in `~/.cache/skillcorner-dev/task-4412/`.
