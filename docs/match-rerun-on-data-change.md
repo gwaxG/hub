@@ -173,3 +173,17 @@ Gaps found in review:
 
 Takeover run: fixes on the existing branch by merging `main` (no rebase, no force-push), deploy to custom stack
 `mr-2981`. State in `~/.cache/skillcorner-dev/task-4412/`.
+
+### Takeover result (2026-12-15, head `8146ac806`)
+- `main` merged in; migration `0295`; son `0.113.0`; sweep runs built on `get_launchable_items`; `TBD` handled with
+  `contract_position`; previews (Gaffer stadium + duplicate cluster) use `RerunSchedule.schedulable`.
+- Cron/football launches consume the stamp in the `apply_domain_events` consumer of a **succeeded**
+  `pipeline.launch_attempted` (`RerunSchedule.consume_launch`). Not via `MatchBeating`: `done` is sticky and
+  `last_try` is also written on failed attempts. Consequence: `apply_domain_events` imports `son.rerun_schedule` and
+  must lock son ≥ 0.113 — an older son fails every domain-event batch.
+- Prerelease relock trap: a `>=0.113.0` spec cannot resolve `0.113.0aN+user`; lock with a temporary `>=0.113.0aN`
+  spec and `uv lock --prerelease=if-necessary-or-explicit -P son`, then restore the final-version spec.
+- CI `ty` (baseline) blocks the pirlo prerelease publish job; run `uvx ty@1.2.0 check` before `pirlo release`.
+- QA on custom stack `mr-2981` passed (stack DB = restore of the prod snapshot; no football launch lambda for
+  `mr-*` wilson stacks, so the sweep exercises only the failure path). Lineup writes in QA setup need
+  `overwrite_manual_data=True` (`ProtectedLineupException` when `lineup_provider == 'skillcorner'`).
