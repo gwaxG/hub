@@ -33,7 +33,8 @@ Encoded as the global `dev-workflow` skill (`~/.claude/skills/dev-workflow/SKILL
   wilson main: it looks up `environments?name=${ENV}`, but a `pirlo destroy` pipeline sets only `STACK_NAME` and
   `DELETE_ENV`, so `name=` is empty, GitLab returns every environment, and `jq '.[0].id'` stops and deletes the first
   one, ordered by id (lowest first). Between 2026-11-20 and 2026-12-13, every main destroy without `ENV` deleted
-  an unrelated env: gaffer4, prod, gaffer2, gaffer1, gaffer3, amalia, staging, henri, alexis, dev (records only; later
+  an unrelated env: gaffer4, prod, gaffer2, gaffer1, gaffer3, amalia, staging, henri, alexis, dev, and on 2026-12-15
+  `jimmy` (id 42731347, by the `mr-2981` destroy, pipeline 3202703140; the `mr-2981` record stayed) (records only; later
   deploys recreate them with new ids, losing history). Fix validated 2026-12-15: wilson !3052 (shared
   `.remove_env_template`). Any custom-stack destroy can delete an unrelated GitLab env; the Pulumi
   destroy itself uses `STACK_NAME` and is correct), so dev was missing from the table although the `wilson-dev` stack exists. Its
