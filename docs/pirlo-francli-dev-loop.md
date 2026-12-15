@@ -28,8 +28,12 @@ Encoded as the global `dev-workflow` skill (`~/.claude/skills/dev-workflow/SKILL
   `pirlo status`. If it's occupied by an unmerged branch (the usual case), ask first; if it's empty or holds merged
   code, deploy.
 - **`pirlo status` lists GitLab environments, not Pulumi stacks.** A row needs a GitLab environment with a last
-  deployment (`_deployment_summary`). On 2026-12-15 wilson had no `dev` GitLab environment at all (deleted; API
-  `environments?search=dev` empty), so dev was missing from the table although the `wilson-dev` stack exists. Its
+  deployment (`_deployment_summary`). On 2026-12-15 wilson had no `dev` GitLab environment at all (deleted by
+  wilson `remove_env` of the `julien` stack, pipeline 3190862718, 2026-12-13 00:03 UTC). Root cause in `remove_env` on
+  wilson main: it looks up `environments?name=${ENV}`, but a `pirlo destroy` pipeline sets only `STACK_NAME` and
+  `DELETE_ENV`, so `name=` is empty, GitLab returns every environment, and `jq '.[0].id'` stops and deletes the first
+  one (`dev` here, `alexis` on 2026-12-11). Any custom-stack destroy can delete an unrelated GitLab env; the Pulumi
+  destroy itself uses `STACK_NAME` and is correct), so dev was missing from the table although the `wilson-dev` stack exists. Its
   state then only shows in the "CI/CD targeting environments" line (pipelines with `ENV=dev`). The next deploy job
   (`environment: $PULUMI_STACK`) recreates the environment.
 - **francli** `football run|status --env`: an enum loaded from francli config. It includes `dev`, `staging`, `prod`
