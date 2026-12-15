@@ -65,6 +65,20 @@ cleaner status (prod: "Unexpected error when creating lineups" dropped right aft
   Heimspiel's, `retrieve_heimspiel_events` fetches Heimspiel's subs in the same pass (dev: ~2 s after
   the periods) instead of waiting for Heimspiel's next CE pass (`retry_delay` 3 h). Only the
   SICS/SmrtStats periods pass triggers it — periods entered manually wait for Heimspiel's pass.
+- Gaps found for task 4773 (origin/main c585d0b0a, 2026-12-15):
+  - `retrieve_heimspiel_events` (`match_provider_manager.py`) returns None silently unless
+    `lineup_provider == heimspiel`; no starters or periods guard (a missing period surfaces as a
+    generic `Events.DoesNotExist` error).
+  - On a `skillcorner` (operator-edited) lineup `_is_lineup_source` is False, so the Heimspiel
+    cron (lambda, `rate(1 minute)` since !3037, 3 h retry per CE) never reaches the events step:
+    the cron is **not** a fallback for operator lineups.
+  - Manual periods come from the Gaffer `PUT matches/<pk>` timeline sync (`match_timeline_sync.py`,
+    one transaction) or Forest `add_event`/`shift_events`. A video add only starts the Vidic
+    upload. No signal/domain event on period save; idiom is `transaction.on_commit(..., robust=True)`.
+  - Idempotency = `is_lineup_events_complete` gate + full replace of events in a transaction +
+    signature diff that rolls back no-ops. No unique constraint on `Events`, no locking.
+  - A Gaffer save rewrites all sub/red-card events from its payload, so it can delete pulled
+    Heimspiel events. Forest `refresh_events_from_providers` deletes all events before recreating.
 - `push_events_to_vidic` (last creation step, best-effort, on commit):
   - Heimspiel has no video: when its lineup/events changed it calls
     `set_vidic_events_status(match, TO_CREATE)` on every provider of the match.
