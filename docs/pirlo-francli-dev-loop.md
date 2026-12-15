@@ -1,7 +1,7 @@
 ---
 repo: [hub]
 mr: []
-verified_at: 2026-11-13
+verified_at: 2026-12-15
 ---
 # pirlo + francli: the prerelease / deploy / validate loop
 
@@ -27,6 +27,11 @@ Encoded as the global `dev-workflow` skill (`~/.claude/skills/dev-workflow/SKILL
   ticket needs a football pipeline run (football's `mr_<iid>` reads the dev DB). Before deploying to dev, check it with
   `pirlo status`. If it's occupied by an unmerged branch (the usual case), ask first; if it's empty or holds merged
   code, deploy.
+- **`pirlo status` lists GitLab environments, not Pulumi stacks.** A row needs a GitLab environment with a last
+  deployment (`_deployment_summary`). On 2026-12-15 wilson had no `dev` GitLab environment at all (deleted; API
+  `environments?search=dev` empty), so dev was missing from the table although the `wilson-dev` stack exists. Its
+  state then only shows in the "CI/CD targeting environments" line (pipelines with `ENV=dev`). The next deploy job
+  (`environment: $PULUMI_STACK`) recreates the environment.
 - **francli** `football run|status --env`: an enum loaded from francli config. It includes `dev`, `staging`, `prod`
   and personal stacks (e.g. `andrei`). A brand-new stack name may be missing until francli config lists it.
   Success criterion used by the team: the main football pipeline SFN is all green for the finished match.
