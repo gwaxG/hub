@@ -1,7 +1,7 @@
 ---
 repo: [wilson]
-mr: [wilson!2875]
-verified_at: 2026-11-19
+mr: [wilson!2875, wilson!3083]
+verified_at: 2026-12-16
 ---
 
 # Heimspiel split seasons and 1-to-N CE mapping
@@ -41,3 +41,17 @@ CompetitionEdition (CE) per year. Facts from read-only Heimspiel calls and the d
 - The SICS dry run on CE 1382 shows 10 `TransactionManagementError` failures on main too (pre-existing).
 - Validated on custom stack `andrei` with COL 1382 (+HS 120131), MLS 1393 (+HS 132264) and Chile 1406; the two extra
   matchings were left in the andrei DB.
+
+## Gaffer create-a-match-by-id with N provider CEs (wilson!3083, task 4446, open 2026-12-16)
+
+- Gaffer `create_match_from_provider` sent one provider CE (`.first()`), so a match from another mapped CE was not
+  found. !3083 sends `provider_competition_edition_ids` (all mapped CEs) and the scalar id only when exactly one is
+  mapped; same pattern as Forest `api/forest/match.py` (~l.3171). Deployed lambdas already read the list.
+- SICS ignores CE ids and lists by competition + season. With N mapped competitions Wilson sends no competition id,
+  and `create_provider_match_from_id` skipped reading it from the match when a CE was mapped, so SICS was queried with
+  `competition_id=None`. Fix: SICS always reads missing competition/season from the match.
+- Review (2026-12-16): son bump 0.112.1 conflicts with main (0.113.0) and must become 0.113.1; for SICS the CE then
+  comes from `provider_ce_ids[0]`, so a match from an unmapped SICS competition lands in the selected CE (no check);
+  lambda input types `provider_competition_edition_id: int` vs list `list[str]`. The SICS fix needs the 3 match
+  creation lambdas relocked on the released son.
+
