@@ -36,7 +36,7 @@ its line here in the same change. Line format: `- [title](docs/slug.md) — one-
 
 ## football
 
-- [Football custom stack data routing](docs/football-personal-stack-data-routing.md) — `mr-<iid>` / personal stacks: data buckets and dev DB/Vidic/Wilson API resolve to dev; pipeline outputs, SNS topic per stack; kit colour writes need dev
+- [Football custom stack data routing](docs/football-personal-stack-data-routing.md) — `mr-<iid>` / personal stacks: data buckets, DB, Wilson API on dev, Vidic prod; pipeline outputs, SNS topic per stack; kit colour writes need dev; gaffer envs: temp routing branch + FOOTBALL_TOPIC_ENVS to launch from Gaffer
 - [Who launched a football run (start_sfn)](docs/football-start-sfn-who-launched.md) — requester in the start_sfn `Kwargs updated` log (dated stream prefix); missing when sizing crashes; match 231 negative player times break MatchInfos
 
 ## football-metadata-service
@@ -68,6 +68,7 @@ its line here in the same change. Line format: `- [title](docs/slug.md) — one-
 - [Backend serving Grafana dashboard + alert rules](docs/wilson-backend-serving-grafana-sync.md) — prod dashboard via grafana-dashboards !132 (open), dev draft deleted !122, wilson copies removed wilson !2967; 401/403 + health rules via SNS, check through the API
 - [Player career history](docs/player-career-history.md) — tasks 4699/4703: staff-only `Player.career_history` from Heimspiel team_person on our teams, rebuilt by the metadata cron (wilson !3068, son 0.112.0); FMS mirrors it in place (!31, draft); review points
 - [Wilson player metadata cron](docs/wilson-player-metadata-cron.md) — Heimspiel player sync + per-field `metadata_source` locks live in wilson; weekly ECS cron Tuesdays 09:00 UTC (!2832, merged), warnings only; FMS ingestion is create-only
+- [NCAA Heimspiel lineup fixes (Dec 2026)](docs/ncaa-heimspiel-lineup-fixes.md) — tasks 4772/4748/4773/4774 → MRs; re-entries keep first entry, Gaffer `TBD` = contract-only SUB at 00:00, Ops workflow to test on a gaffer env, 4773 scope
 - [NCAA lineups vs Heimspiel](docs/ncaa-lineups-vs-heimspiel.md) — read-only `evaluate_ncaa_lineups` command (unmerged branch); mapping, minute and position conventions
 - [Match uniqueness window](docs/match-uniqueness-window.md) — duplicate guard for Gaffer/Forest/merge_teams: ±24h home/away pair (was 12h), wilson !2695
 - [Prod DB overload 2026-10-15](docs/prod-db-overload-octopol-2026-10-15.md) — gaffer 504s: octopol 6-account deep-offset/huge-filter API scraping OOM-restarted skcr-prod-aurora; how to investigate (PI, Logs Insights, Sentry API); fix wilson !2722
