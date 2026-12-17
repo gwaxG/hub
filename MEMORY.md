@@ -7,6 +7,7 @@ its line here in the same change. Line format: `- [title](docs/slug.md) — one-
 ## hub
 
 - [maldini-api OBR variant timeout](docs/maldini-api-obr-variant-timeout.md) — obr_type+phase = 2,552 aggregate cols, FINAL + count re-query blow the 45s CH limit
+- [Archify MR review packs on wilson](docs/archify-mr-review-wilson.md) — detached MR worktree, HTTPS repo URL + base_revision for removed sources, scoped pinned code-analysis (unscoped server/ hangs)
 - [hub-graph / hub-mr code graph tools](docs/hub-graph-code-graph-tool.md) — `hub-graph` (whole repo) + `hub-mr` (feature integration vs merge base) over one shared engine; artefacts in `hub/tmp`; the sys.path-root, topological-order and base-comparability traps
 - [pirlo + francli dev loop](docs/pirlo-francli-dev-loop.md) — prerelease → pin → deploy (custom stack vs dev/staging) → francli pipeline green → destroy; custom-stack mechanics and DB topology
 - [work-monitor desktop pane mod](docs/work-monitor-desktop-mod.md) — Claude desktop side pane: sessions via `ccd_session_mgmt` MCP, MRs + head pipelines via one GitLab GraphQL query, token parsed from ~/.bashrc; Notion link from the MR description (0.6.0); tokens rows named by session title (0.7.0); mod draw slots
