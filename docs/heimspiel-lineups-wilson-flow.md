@@ -1,7 +1,8 @@
 ---
 repo: [wilson, son, vidic]
-mr: [wilson!2540]
+mr: [wilson!2540, wilson!3091]
 verified_at: 2026-11-03
+source: [https://skillcorner.slack.com/archives/D0A39HQ0Y4W/p1797506484134239]
 ---
 
 # Heimspiel lineups & instructions in wilson (wilson !2540)
@@ -79,6 +80,28 @@ cleaner status (prod: "Unexpected error when creating lineups" dropped right aft
     signature diff that rolls back no-ops. No unique constraint on `Events`, no locking.
   - A Gaffer save rewrites all sub/red-card events from its payload, so it can delete pulled
     Heimspiel events. Forest `refresh_events_from_providers` deletes all events before recreating.
+  - Gaffer save round trip (checked 2026-12-17, wilson/gaffer/gaffer-front origin/main): wilson
+    `MatchFormViewSet.update` (`server/gaffer/views/match_form_view.py`) saves, re-reads the match and
+    returns the full form + `warnings` + `changes`; the gaffer BFF `put_match` relays it as-is; gaffer-front
+    `saveMatch` rebuilds its model from that body and shows `warnings` (toast count + check alerts; codes
+    not in its known lists land in the "unassigned" group). So a step run inside `update` after
+    `serializer.save()` reaches the page with no BFF or front change, and the stale-page delete is avoided.
+  - Task 4773 split (per Slack, PO Mohamed Rahmouni): 1a back logic to pull, 1b BO/Gaffer button (front
+    side, not scoped), 2 auto-pull when video + periods are added manually; if 2 works, 1 is lower priority.
+- **Manual-period pull (wilson!3091, open, son 0.116.0, QA passed on mr-3091 2026-12-17)**: son-only, no
+  `server/gaffer` change. `son/models/heimspiel_instructions_pull.py`: `post_save` receiver on `Events` for
+  manual (`src_id=skillcorner`) period start/end events → one `on_commit(robust=True)` pull per match per
+  transaction (dedupe reads `connection.run_on_commit`). `HeimspielInstructionsPuller` accepts `heimspiel` and
+  `skillcorner` lineups, writes subs/red cards only, recomputes TPM times in **match time** (automatic
+  SICS/SmrtStats path unchanged, still video time), skips with logged reasons (operator instructions, periods
+  incomplete, < 11 starters, player not in lineup, shoot-out, …). Log line:
+  `Heimspiel instructions pull of match <id>: <outcome> [reason]`.
+  - The on_commit runs before the Gaffer view re-reads the match, so the PUT response holds the pulled subs.
+  - Traps: Gaffer's own Vidic push runs after the pull and overwrites Vidic (pulled events reach Vidic on the
+    next save; gaffer follow-up); a Gaffer save deletes and rewrites subs, so `unchanged` is never seen through
+    a PUT and deleting all pulled subs re-pulls them; Gaffer refuses partial period sets (4/6/8 period events).
+  - QA on a wilson custom stack: the stack DB is restored from the **prod snapshot** (prod match ids), uses
+    prod Vidic, and every PUT with periods writes `s3://skcr-algo-dev/prod/<unique_name>/periods_start_frames.json`.
 - `push_events_to_vidic` (last creation step, best-effort, on commit):
   - Heimspiel has no video: when its lineup/events changed it calls
     `set_vidic_events_status(match, TO_CREATE)` on every provider of the match.
