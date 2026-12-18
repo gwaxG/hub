@@ -1,7 +1,7 @@
 ---
 repo: [wilson, data-provider-clients]
 mr: [wilson!3064, data-provider-clients!60]
-verified_at: 2026-12-17
+verified_at: 2026-12-18
 ---
 
 # SmrtStats match creation: kickoff time fallback
@@ -32,3 +32,19 @@ Ticket [4774](https://app.notion.com/p/4326552a98c9810a876afd07c6e73ff6).
   purpose (~5% differ from the `/advanced/videos` hour, ~1% a different day).
 - The shared except also catches transient HTTP errors, so a 5xx creates the match with the fallback hour.
 - The MR set son 0.112.0 while main was at 0.115.1.
+
+## Takeover result (2026-12-18)
+
+- Fixes pushed on wilson!3064 (merge of main, son 0.116.0): fallback only on a missing video, `reason` on
+  `FailedToGetBasicMatchInfoException`, date re-sync in `create()` for incomplete matches whose
+  `datetime_source` is `smrtstats`, date only (`match_day` and scores set to None in the copy, because the
+  SmrtStats client hardcodes `matchday=1` and would move Heimspiel-created matches to "Round 1").
+- `/advanced/videos` with no video answers **HTTP 200** with `{"message": "No videos found for match <id>",
+  "match_positions": ...}` → pydantic `ValidationError` (seen live on 8 matches), not a 404.
+- QA on `mr-3064`: SmrtStats season 5410 = CE 1581. Use the single-match lambda
+  `wilson-create_match_from_provider-mr-3064` with `{provider, provider_match_id, provider_competition_edition_ids}`:
+  the CE lambda creates every missing match of the CE. Custom stacks use prod Vidic (`VIDIC_ENV=prod`), so a
+  creation calls `create_video` on prod; the live fallback creation was skipped for that reason.
+- To make a match re-run the MATCHED-incomplete path without Vidic pushes: `.update(stadium_id=None)` on the stack
+  DB (`.update()` keeps `datetime_source`; an API/Gaffer edit flips it to `skillcorner`).
+- The QA runner gets 401 on `/api/match/<id>/` (needs auth): check results in the stack DB.
