@@ -54,7 +54,7 @@ Ticket [4774](https://app.notion.com/p/4326552a98c9810a876afd07c6e73ff6).
 - The "no video yet" rule (404, or the 200 "No videos found" body) and the fixtures fallback live in dpc!60:
   `SmrtStatsApiClient.get_basic_match_info_if_video(match_id) -> MatchInfo | None` and
   `get_match_reference_datetime(match) -> datetime | None` (aware UTC). Any other HTTP error is raised.
-- wilson only maps the outcome: `None` → reason `no_video_no_kickoff_time`, `HTTPStatusError` → reason
+- wilson: `SmrtStatsMatchDate` in `server/son/match_creation/smrtstats.py` (with `FailedToGetBasicMatchInfoException` and its reason) holds all the SmrtStats client calls; `match_provider_manager` only calls `reference_match` and `resync`. It maps the outcome: `None` → reason `no_video_no_kickoff_time`, `HTTPStatusError` → reason
   `advanced_videos_error` (was `endpoint_error`). The re-sync calls `get_basic_match_info_if_video`.
 - wilson tests bind the real dpc methods to a mocked client (`functools.partial(SmrtStatsApiClient.<method>,
   client)`), so the mocked `get_basic_match_info` still drives the no-video cases.
