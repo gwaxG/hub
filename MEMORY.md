@@ -92,6 +92,8 @@ its line here in the same change. Line format: `- [title](docs/slug.md) — one-
 
 ## kickoff services
 
+- [match-lifecycle journal from Toni events](docs/match-lifecycle-toni-pipeline-journal.md) — match-lifecycle!3: EventBridge rule on Toni's prod bus → SQS → `match_journal_entry`; occurred_at == stopped_at on successes; dedup on (match, step, ended_at); one-queue-policy trap
+
 - [Kickoff service bootstrap MRs](docs/kickoff-service-bootstrap-mrs.md) — the 6 infra MRs of a new kickoff service, review by diffing a sibling; template IAM gaps (sns:Unsubscribe, Aurora alarm ARN) found on match-lifecycle iamskcr!1461
 
 ## monitoring
