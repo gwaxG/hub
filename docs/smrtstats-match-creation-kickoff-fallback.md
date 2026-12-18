@@ -62,3 +62,16 @@ Ticket [4774](https://app.notion.com/p/4326552a98c9810a876afd07c6e73ff6).
   `uvx pirlo` needs `--python 3.13` (3.14t fails to build `meteorjson`) and the internal index as `--default-index`.
 - Relocking the provider lambdas with `-P data-provider-clients` drops the son prerelease (son → 0.115.2):
   leave their locks alone until the final son/dpc repin.
+
+## Live QA with Vidic faked (2026-12-18, iter 2)
+
+- Prod Vidic stays out of custom-stack QA with a TEMP `vidic_fake.py` in each lambda folder, installed in `app.py`
+  right after `SonSettings()`. Patch the methods of the shared `son.clients.vidic.vidic_client` instance: Django
+  imports son models (and their `from son.clients.vidic import vidic_client`) inside `SonSettings()`, so rebinding
+  the module name is too late. `querydb` must answer `{'results': []}`, not `[]` (callers index `['results']`).
+- Lambdas on a custom stack log to the group `wilson-<stack>` (JSON), not `/aws/lambda/<function>`.
+- Deleting a match on a stack DB: `Events.match`, `RegisteredEvents.match`, `MatchStat.match` are `PROTECT`; delete
+  those rows first. `MatchCreationStatus` has no FK to the match: delete it by (provider, provider_match_id).
+- No SmrtStats match today has an `/advanced/videos` hour that differs from fixtures day + `kickoff_time`, so a live
+  "video date wins" check cannot tell the two apart; unit tests carry it.
+- Result: 759683 (no video) → 2026-12-05 12:00Z, 759641 (re-created, video) → 2026-11-03 13:30Z; QA note on wilson!3064.
