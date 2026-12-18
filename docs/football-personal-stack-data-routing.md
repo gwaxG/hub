@@ -1,7 +1,7 @@
 ---
 repo: [football, wilson, paulumi, pirlo]
 mr: []
-verified_at: 2026-12-16
+verified_at: 2026-12-18
 source:
   - https://skillcorner.slack.com/archives/C0C0G2KR1GF/p1797341911830619
 ---
@@ -40,9 +40,10 @@ Done on gaffer3 by Marthe (Dec 2026): full matches launched from Gaffer gaffer3,
   - Wilson DB: no `WILSON_DB_ENV=dev`, so `/<env>/wilson/DB_CREDS`;
   - Vidic: `vidic-api-gaffer-envoy` (lambdas) and `vidic-api-gaffer.vidic2` (EKS jobs);
   - video decoding: `vidic2_decode_video-gaffer`.
-- The branch's top commit adds `pulumi/01_infra/Pulumi.gaffer2.yaml` (`personal_wilson: "true"`), so it is gaffer2-specific. The routing commit itself is generic; per Slack it works for any gaffer env as is (unverified for gaffer4).
+- The branch's top commit adds `pulumi/01_infra/Pulumi.gaffer2.yaml` (`personal_wilson: "true"`), so it is gaffer2-specific. The routing commit itself is generic: cherry-picked alone onto main, it worked on gaffer4 (2026-12-16, match 2100375 SUCCEEDED from Gaffer gaffer4).
 - Deploy: `uvx pirlo deploy --project-name football --branch <branch> --env gaffer3`.
-- Still on dev: output S3 buckets and the OperationError log.
+- Still on dev: the data buckets and the OperationError log. Runs show in `football_main-<env>` (not `football_main-dev`). Files land in `skcr-football-data-raw-us-dev` and `skcr-data-dev` under the match id, so a gaffer match id that also exists on dev **overwrites the dev match's files** (2100375, 2026-12-16). Only `skcr-football-pipeline-output-<env>` is per stack.
+- Teardown: `pirlo destroy --project-name skillcorner/applications/football --env gaffer4`, **never `--force`** (it targets the env's data buckets, which for a gaffer env are the dev ones). Football's `teardown_env` (cicd-catalogs `.remove_env_template`) matches the GitLab env by exact name, so it does not have wilson's old wrong-env deletion bug. Then redeploy wilson `main` on the gaffer env: it drops the Heimspiel creation lambda and the `FOOTBALL_TOPIC_ENVS` entry (orphan SNS subscriptions to the deleted topic remain, harmless).
 - Statuses and playing time reach Wilson gaffer only through domain-events SNS subscriptions. Wilson creates them only for `FOOTBALL_TOPIC_ENVS = {dev, staging, prod, tactical, decoupl}` (`wilson/pulumi/01_infrastructure/domain_events_queue.py:60`): add the gaffer env on a temporary Wilson branch too.
 - Wilson gaffer envs also miss the Heimspiel creation lambdas and crons: see [ncaa-heimspiel-lineup-fixes.md](ncaa-heimspiel-lineup-fixes.md).
 
