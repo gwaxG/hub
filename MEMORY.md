@@ -37,6 +37,7 @@ its line here in the same change. Line format: `- [title](docs/slug.md) — one-
 
 ## football
 
+- [Football provider events fetch](docs/football-provider-events-fetch.md) — sics/smrtstats_events.json written per MatchMatching row, not the Gaffer creation provider; both matched → both files, run kwargs pick one; Heimspiel has none
 - [Football custom stack data routing](docs/football-personal-stack-data-routing.md) — `mr-<iid>` / personal stacks: data buckets, DB, Wilson API on dev, Vidic prod; pipeline outputs, SNS topic per stack; kit colour writes need dev; gaffer envs: temp routing branch + FOOTBALL_TOPIC_ENVS to launch from Gaffer
 - [Who launched a football run (start_sfn)](docs/football-start-sfn-who-launched.md) — requester in the start_sfn `Kwargs updated` log (dated stream prefix); missing when sizing crashes; match 231 negative player times break MatchInfos
 
