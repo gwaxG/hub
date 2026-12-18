@@ -29,11 +29,10 @@ S3 `physical_check` file, so every endpoint must read the flag itself.
 - `/api/match/{id}/custom/physical/`: never bypassed, because the flag belongs to the classic run.
 - v4 (`data_version=4.0`) has no check censoring.
 
-## Trap: how the view tells custom from main
+## How the view tells custom from main
 
-`PhysicalV3View` uses `request.provider`, which `HasMatchOrCustomBase.has_permission`
-(`api/utils/permissions.py`) sets to `'custom'` on a custom path. When a staff user has
-no custom grant, `IsAdminUser` lets the request through and `provider` stays unset. The
-custom route then serves the main file, and since !3056 that file can come with the bypass
-applied. This affects staff only. Checking the path itself (`'custom' in request.path`)
-would be more robust.
+Since wilson!3056 (af9a0eb9) it is a class attribute: `PhysicalV3View.provider = None`,
+`CustomPhysicalView.provider = 'custom'`. Before, the view read `request.provider`, which
+`HasMatchOrCustomBase.has_permission` (`api/utils/permissions.py`) sets. That was safe in
+practice: `HasMatch` returns True for `is_staff`, so staff never fall through to
+`IsAdminUser` with `provider` unset. A review comment that claimed otherwise was wrong.
