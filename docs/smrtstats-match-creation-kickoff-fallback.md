@@ -48,3 +48,17 @@ Ticket [4774](https://app.notion.com/p/4326552a98c9810a876afd07c6e73ff6).
 - To make a match re-run the MATCHED-incomplete path without Vidic pushes: `.update(stadium_id=None)` on the stack
   DB (`.update()` keeps `datetime_source`; an API/Gaffer edit flips it to `skillcorner`).
 - The QA runner gets 401 on `/api/match/<id>/` (needs auth): check results in the stack DB.
+
+## Rule moved to data-provider-clients (2026-12-18)
+
+- The "no video yet" rule (404, or the 200 "No videos found" body) and the fixtures fallback live in dpc!60:
+  `SmrtStatsApiClient.get_basic_match_info_if_video(match_id) -> MatchInfo | None` and
+  `get_match_reference_datetime(match) -> datetime | None` (aware UTC). Any other HTTP error is raised.
+- wilson only maps the outcome: `None` → reason `no_video_no_kickoff_time`, `HTTPStatusError` → reason
+  `advanced_videos_error` (was `endpoint_error`). The re-sync calls `get_basic_match_info_if_video`.
+- wilson tests bind the real dpc methods to a mocked client (`functools.partial(SmrtStatsApiClient.<method>,
+  client)`), so the mocked `get_basic_match_info` still drives the no-video cases.
+- `pirlo release` has no `--dry-run`: the flag becomes a pipeline variable and GitLab refuses it (nothing runs).
+  `uvx pirlo` needs `--python 3.13` (3.14t fails to build `meteorjson`) and the internal index as `--default-index`.
+- Relocking the provider lambdas with `-P data-provider-clients` drops the son prerelease (son → 0.115.2):
+  leave their locks alone until the final son/dpc repin.
