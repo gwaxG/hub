@@ -89,6 +89,7 @@ its line here in the same change. Line format: `- [title](docs/slug.md) — one-
 - [Launch checks and the period_starts removal](docs/wilson-launch-checks-period-starts-removal.md) — wilson!3084: run_checks runs in Wilson before the lambda; timeline checks only with vidic_video_id (Forest classic defers to pipeline); re-timing, video_filepath checks and matches/{id}/launch removed; BFF relay left; son 0.113.0 race
 - [Match S3 folder rename via SQS](docs/match-s3-folder-rename-outbox.md) — unique_name change → FIFO queue → edit_match_name_s3 lambda (retries + DLQ); publish after commit (wilson !2908); team short-name rename on the same queue (!2965, open): stale-instance revert on double submit
 - [Find client IP by username](docs/find-client-ip-by-username.md) — no log has user+IP; join CloudWatch `request_log` (user) with CloudFront logs in `skcr-files-prod/cf-logs/` (IP, ~1 week) on time+path+params; WAL calls only show the WAL server IP (34.34.246.x)
+- [J-League videos move to skcr-jleague](docs/jleague-video-bucket-migration.md) — wilson!3088: `from-platform/` + `from-platform-u21/`, `match_name` tag contract, ECS role grant for Gaffer imports, Forest lists no U21, Forest `jleague_video` reads stale v1 status.json
 - [No video on S3 on dev](docs/no-video-on-s3-on-dev.md) — dev pipeline check falls back to legacy skcr-algo-dev mp4 when the vidic-v2 Video row wasn't copied
 
 ## kickoff services
