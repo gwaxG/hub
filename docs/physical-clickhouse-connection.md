@@ -1,7 +1,7 @@
 ---
 repo: [wilson]
 mr: []
-verified_at: 2026-11-20
+verified_at: 2026-12-21
 ---
 
 # Connect to the physical ClickHouse (prod)
@@ -30,4 +30,5 @@ curl -s "https://$CH_HOST:8443/" -u "$CH_USER:$CH_PASS" --data-binary "SELECT ve
 - The wilson client (`server/phys_clickhouse/client.py`) reads the `host` field, not `public_host`. That works only inside the VPC. From a laptop, use `public_host`.
 - The field names in [physical-v4-icebergkamp-flow.md](physical-v4-icebergkamp-flow.md) match the secret, but its hostname is not written down. Do not hard-code the hostname. Read it from the secret.
 - Non-prod environments fall back to dev credentials (`settings_base.py`). Only prod and dev clusters exist.
+- ClickHouse Cloud has an IP access list. A non-allowed IP gets a TLS reset even on `/ping` (`SSL: UNEXPECTED_EOF_WHILE_READING` / curl error 35), not an auth error. Seen on 2026-12-21 from a laptop with `SKILLCORNER_ENV=dev` (Physical v4 `PHYSICAL_CLICKHOUSE_CREDS` → same `q1myvoucxx` host). Fix: an allowlisted network, or run the SQL in the ClickHouse Cloud console.
 - Do not record the password in notes or chat.
