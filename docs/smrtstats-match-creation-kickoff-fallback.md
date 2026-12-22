@@ -1,7 +1,7 @@
 ---
 repo: [wilson, data-provider-clients]
 mr: [wilson!3064, data-provider-clients!60]
-verified_at: 2026-12-18
+verified_at: 2026-12-22
 ---
 
 # SmrtStats match creation: kickoff time fallback
@@ -18,7 +18,7 @@ Ticket [4774](https://app.notion.com/p/4326552a98c9810a876afd07c6e73ff6).
   `PROVIDER_MATCH_CREATED` resolution (`son/operation_error_resolution.py`).
 - Score null on an `Ended` fixture is already blocked earlier by `UnplayedMatchCreationException`.
 
-## MR design (open, Draft)
+## MR design (merged 2026-12-21, son 0.117.0)
 
 - dpc!60 adds `kickoff_time: time | None` (naive UTC) to the SmrtStats and common `Match` models.
 - wilson!3064: on `HTTPStatusError`/`ValidationError` from `/advanced/videos`, use fixtures day +
@@ -75,3 +75,17 @@ Ticket [4774](https://app.notion.com/p/4326552a98c9810a876afd07c6e73ff6).
 - No SmrtStats match today has an `/advanced/videos` hour that differs from fixtures day + `kickoff_time`, so a live
   "video date wins" check cannot tell the two apart; unit tests carry it.
 - Result: 759683 (no video) → 2026-12-05 12:00Z, 759641 (re-created, video) → 2026-11-03 13:30Z; QA note on wilson!3064.
+
+## Prod rollout (merged 2026-12-21 15:59Z, lambdas deployed 16:50Z)
+
+- Logs, 23 h before vs after: `FailedToGetBasicMatchInfoException` 250 → 0; `UnplayedMatchCreationException`
+  269 → 209 (null score, blocked on purpose); `FailedToFetchPeriodTimesException` 799 → 959 and
+  `FailedToFetchLineupsDetailsException` 432 → 600 (the expected side effect: matches exist before their video).
+  No new error types. No "Re-synced match" or "SmrtStats match info unavailable" lines on day 1.
+- How to check: both creation lambdas (`wilson-create_match_from_provider-prod`,
+  `wilson-create_matches_from_provider_for_c-prod`) log JSON to the group `wilson-prod`, not `/aws/lambda/...`.
+  Logs Insights filter `@logStream like /create_match/`, then `stats count(*) by message, errorType`; the
+  "Unexpected error when creating …" lines carry `errorType`. Attempts log "Match not found. Creating match from smrtstats data...".
+- Not checked: created match count and closure of the open errors need the prod DB. `skcr-prod-aurora` is
+  publicly accessible (reader `skcr-prod-aurora-cluster.cluster-ro-…`, creds in Secrets Manager `/prod/wilson/DB_CREDS`,
+  tables `api_*`), but the auto mode classifier blocks direct prod DB queries: the user must approve.
