@@ -132,7 +132,13 @@ order.
   `Heimspiel person <id>, team_person <id>: unparsable <start|end> date <raw>` (stdlib logger
   `data_provider_clients.football.models.heimspiel.person_profile`); `parse_heimspiel_date` stays silent
   (it also serves season/match dates). Wilson routes it: `LOGGING` root `''` logger at INFO →
-  `console_json`, and dpc is imported after `dictConfig`, so `disable_existing_loggers: True` doesn't mute it.
+  `console_json` **only after wilson!3101**: dpc is imported while settings load, before Django's
+  `dictConfig`, so `disable_existing_loggers: True` disabled every dpc logger (QA on mr-3101 showed no
+  warning). wilson!3101 names `data_provider_clients` in `settings_base.LOGGING`. Other libs imported that
+  early (skcr_utils, vidic_client…) are muted the same way unless named.
+- QA trick when Common-Role lacks `ecs:RunTask`/`events:DisableRule`: a temp commit enables the ECS task's
+  EventBridge rule on the custom stack (`wilson.py` gates rules on `ENABLE_EVENT_BRIDGE` = prod/teamapp)
+  with `rate(15 minutes)` and a QA command; revert + redeploy removes the rule, the log group stays.
 - Wilson pins dpc twice: root `pyproject.toml` exact `==` pin and `server/pyproject.toml` range; a dpc
   prerelease goes into the root exact pin temporarily (precedent 61e7a74ad), final version before merge.
 
