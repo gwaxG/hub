@@ -1,6 +1,6 @@
 ---
 repo: [wilson, gaffer]
-mr: [wilson!3091, gaffer!199, wilson!2878]
+mr: [wilson!3091, gaffer!199, wilson!2878, wilson!3103]
 verified_at: 2026-12-22
 ---
 
@@ -42,6 +42,23 @@ Findings from tasks 4773 / 4901 / 4902 (Dec 2026), read from wilson `server/gaff
 - Gaffer PUT rewrite (`match_timeline_sync._create_game_events`) keeps `timing_precision` for an event sent
   back without timestamp and sets `reviewed` once any timestamp is sent.
 - Gaffer read: `_wire_fields` in `server/gaffer/services/match_videos_read.py` has the `Events` row.
+- The legacy single-video save (`sync_match_timeline`, PUT without `videos`) refuses any game event without a
+  timestamp; only the multi-video save (`sync_multi_video_timeline`) keeps an untimed imprecise event.
+- Only the principal video's timestamp sets the frame: an event timed on a custom/secondary video only keeps
+  frame None and its `minute`/`period_end` precision (it stays out of the principal Vidic doc).
+
+## wilson!3103: `approximateTiming` on game events (task 4902 backend, Dec 2026)
+
+- One read-only field per `timeline.gameEvents[]` (GET and PUT response, same `MatchTimelineSerializer`):
+  `{precision, period, offsetSeconds}` for `minute` / `period_end` with a `match_time`, else null.
+- `minute` = stored offset clamped at 0 (a sub at the period's first minute is stored at -60);
+  `period_end` = stored + 60 = nominal end (2700 halves, 900 extra time; dpc caps ET at 105/120 even for
+  10-minute NCAA halves).
+- Contract "timed on any video → null": `get_game_events` nulls the field once `video_timestamps` is non-empty,
+  which covers the secondary-only case above. Kept when `video_timestamps` is None (read failure) or `[]`.
+- No proxy change (GET/PUT pass through). Front: gaffer-front `feat/heimspiel-imprecise-timing-banner` (Matthias).
+- Tests run from the wilson root with `UV_PYTHON=3.13.4`; `uv run` inside `server/` builds a Python 3.14
+  venv that fails on psycopg-binary.
 
 ## wilson!3091 design (Heimspiel pull button, 4901 + 4902 BFF) — CLOSED UNMERGED 2026-12-22
 
