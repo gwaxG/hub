@@ -1,7 +1,7 @@
 ---
 repo: [hub]
 mr: []
-verified_at: 2026-12-15
+verified_at: 2026-12-22
 ---
 # pirlo + francli: the prerelease / deploy / validate loop
 
@@ -17,6 +17,13 @@ Encoded as the global `dev-workflow` skill (`~/.claude/skills/dev-workflow/SKILL
     stack (`pirlo/utils.py` `trigger_deploy_gitlab`). It sets `ENV=other` + `PAULUMI_CUSTOM_STACK_NAME`, and paulumi
     swaps the `other` stack name for the custom one (`paulumi.py` `_handle_other_stack`).
   - `destroy --env X` has no `--stack-name`; the env *is* the stack. `--force` also deletes data buckets.
+    The destroy pipeline runs on the **current branch** (`Ref:` in `--dry-run`), with that branch's `remove_env`.
+    Run it from a detached `origin/main` worktree so the fixed job runs (wilson 67495ab59, `.remove_env_template`).
+    A wilson destroy takes 20+ min: the `wilson` app stack goes first, then `wilson_infrastructure` (its DB).
+  - **List the real custom stacks** (2026-12-22): Pulumi state is in `s3://pulumi-backend-prod-07f0dd7/wilson/.pulumi/stacks/{wilson,wilson_infrastructure}/<stack>.json`
+    (Common-Role profile). Compare with `pirlo status`: a GitLab env with no stack file is a leftover record
+    (e.g. `mr-2981`). Delete it via the API: `POST environments/<id>/stop?force=true`, then `DELETE environments/<id>`
+    (look up the id with `environments?name=<env>`). pirlo needs `GITLAB_TOKEN` (from `.claude/hub-env`) when no AWS login.
   - `deploy --force` overrides another pipeline's env lock.
   - **Defaults are dangerous**: `pirlo deploy` with no flags uses the cwd project, the current branch and `--env dev`.
     Never pass the flags through a shell variable set in an `&&` chain: if an earlier command fails, the variable stays
