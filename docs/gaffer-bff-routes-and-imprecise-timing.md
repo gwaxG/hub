@@ -1,0 +1,44 @@
+---
+repo: [wilson, gaffer]
+mr: [wilson!3091, wilson!2878]
+verified_at: 2026-12-22
+---
+
+# Gaffer BFF: new routes and Heimspiel imprecise timing on read
+
+Findings from tasks 4773 / 4901 / 4902 (Dec 2026), read from wilson `server/gaffer` and the `gaffer` proxy repo.
+
+## A new wilson Gaffer route needs a proxy change
+
+- Repos: `workspace/skillcorner/software/gaffer` (proxy) and `software/gaffer-front`, not `devops/`.
+- The proxy is not generic. Each wilson route is listed in `app/clients/wilson/endpoints.py` and
+  `app/routes/gaffer.py`, with a test in `app/tests/test_gaffer_routes.py`. A new route needs all three.
+- `GET` / `PUT /gaffer/matches/{pk}` pass through unchanged, so a new read-only field on the match body needs
+  no proxy change. Wilson error bodies pass through untouched.
+
+## Gaffer business errors
+
+- Raise a `GafferBusinessError` subclass registered in `server/gaffer/errors/registry.py` (`ERROR_MAP`); the
+  envelope renders `{code, detail, status, requestId}`.
+- Per-row `errors[]` come from the `reasons=[...]` kwarg; every row carries the root code.
+- One `SerializerMethodField` on `MatchFormSerializer` serves both GET and the PUT response; PUT input uses a
+  separate serializer, so a read-only field there is ignored on input.
+
+## Heimspiel pull internals (son `MatchProviderManager`)
+
+- `EventsCreateReport.match_events_details` is always `[]`: count created events before/after instead.
+- `is_lineup_events_complete` is true as soon as any non-period event exists and the consistency checks pass;
+  it ignores which provider or operator created them.
+- `_create_match_events_core` swallows exceptions and returns an ERROR report: rollback after its delete is
+  not guaranteed by an exception, test it.
+
+## Imprecise timing (task 4228) as stored
+
+- `Events.timing_precision`: null (exact), `minute`, `period_end`, `untimed`, `reviewed`.
+- `data.match_time = {period_index (1-based), offset_seconds}`; untimed events have no `match_time`.
+- `minute` offset = start of the announced minute, stoppage folded in (67' 2nd half → 1260, 45+2' → 2760).
+- `period_end` offset is stored as `(cap - 1) * 60` (2640 halves, 840 extra time), one minute before added time.
+- dpc hard-codes period lengths 45/45/15/15; CE `half_duration` / `extra_time_half_duration` are not used there.
+- Gaffer PUT rewrite (`match_timeline_sync._create_game_events`) keeps `timing_precision` for an event sent
+  back without timestamp and sets `reviewed` once any timestamp is sent.
+- Gaffer read: `_wire_fields` in `server/gaffer/services/match_videos_read.py` has the `Events` row.
