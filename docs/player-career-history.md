@@ -1,6 +1,6 @@
 ---
 repo: [wilson, football-metadata-service, football-metadata-service-client]
-mr: [wilson!3068, wilson!3100, football-metadata-service!31, football-metadata-service-client!16]
+mr: [wilson!3068, wilson!3100, football-metadata-service!31, football-metadata-service-client!16, data-provider-clients!62]
 verified_at: 2026-12-22
 source: [https://app.notion.com/p/4306552a98c981c3b989eebc381f291b, https://app.notion.com/p/4306552a98c9816685c9d2958435fb43, https://skillcorner.slack.com/archives/C09QC1QHQTX/p1797850293604169]
 ---
@@ -102,3 +102,22 @@ order.
   `TeamMatching`/`PlayerMatching` are unique both ways, so the last-wins lookup concern is moot.
 - Follow-ups kept by the user: cron retry/backoff ([Notion](https://app.notion.com/p/4336552a98c9819c94b3c639b186bc6f)), unparsable
   date logging in dpc ([Notion](https://app.notion.com/p/4336552a98c981e184e4d6a65f982254)).
+
+## Prod backfill result and unparsable dates (2026-12-22, task 4782)
+
+- Full prod backfill (2026-12-21/22, ~9.5 h at ~3 players/s): 101,188 of 101,670 players got a history,
+  475 `no_data`, 7 `unreachable` (Heimspiel 502 / connection reset, plus Heimspiel 107574 where `/person`
+  returns `null` → `DetailedPerson` "Input should be a valid dictionary" — dpc doesn't guard a null person).
+- Read-only prod scan: of ~625k `PlayerCareerHistory` rows, 18 have `start` null (15 players), and the
+  same players have the null `end`s. Their raw `/person` `team_person` values are all JSON `null` (really
+  missing): **no unparsable Heimspiel stint date exists in prod today**, so QA of the warning needs a
+  synthetic payload.
+- data-provider-clients!62 (1.18.1, [4782](https://app.notion.com/p/4336552a98c981e184e4d6a65f982254)):
+  `DetailedPerson` `model_validator(mode='before')` logs
+  `Heimspiel person <id>, team_person <id>: unparsable <start|end> date <raw>` (stdlib logger
+  `data_provider_clients.football.models.heimspiel.person_profile`); `parse_heimspiel_date` stays silent
+  (it also serves season/match dates). Wilson routes it: `LOGGING` root `''` logger at INFO →
+  `console_json`, and dpc is imported after `dictConfig`, so `disable_existing_loggers: True` doesn't mute it.
+- Wilson pins dpc twice: root `pyproject.toml` exact `==` pin and `server/pyproject.toml` range; a dpc
+  prerelease goes into the root exact pin temporarily (precedent 61e7a74ad), final version before merge.
+
