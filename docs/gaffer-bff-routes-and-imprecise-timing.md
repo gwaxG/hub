@@ -1,6 +1,6 @@
 ---
 repo: [wilson, gaffer]
-mr: [wilson!3091, wilson!2878]
+mr: [wilson!3091, gaffer!199, wilson!2878]
 verified_at: 2026-12-22
 ---
 
@@ -43,7 +43,11 @@ Findings from tasks 4773 / 4901 / 4902 (Dec 2026), read from wilson `server/gaff
   back without timestamp and sets `reviewed` once any timestamp is sent.
 - Gaffer read: `_wire_fields` in `server/gaffer/services/match_videos_read.py` has the `Events` row.
 
-## wilson!3091 design (Heimspiel pull button, 4901 + 4902 BFF)
+## wilson!3091 design (Heimspiel pull button, 4901 + 4902 BFF) — CLOSED UNMERGED 2026-12-22
+
+wilson!3091 and the proxy route gaffer!199 were closed by the user on 2026-12-22 with their branches deleted
+(QA had passed 35/35 on mr-3091, stack destroyed). Nothing of this reached main; the notes below describe the
+dropped design and the traps, which still hold for a new attempt.
 
 - `heimspielInstructionsPull` (GET + PUT response) and `POST gaffer/matches/<pk>/pull-heimspiel-instructions/`
   share one availability function in `server/gaffer/services/heimspiel_instructions_pull.py`.

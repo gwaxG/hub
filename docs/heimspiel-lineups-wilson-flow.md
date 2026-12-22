@@ -88,7 +88,7 @@ cleaner status (prod: "Unexpected error when creating lineups" dropped right aft
     `serializer.save()` reaches the page with no BFF or front change, and the stale-page delete is avoided.
   - Task 4773 split (per Slack, PO Mohamed Rahmouni): 1a back logic to pull, 1b BO/Gaffer button (front
     side, not scoped), 2 auto-pull when video + periods are added manually; if 2 works, 1 is lower priority.
-- **Manual-period pull (wilson!3091, open, son 0.116.0, QA passed on mr-3091 2026-12-17)**: son-only, no
+- **Manual-period pull (wilson!3091, CLOSED UNMERGED 2026-12-22; this son-receiver design was dropped earlier, son 0.116.0 never released)**: son-only, no
   `server/gaffer` change. `son/models/heimspiel_instructions_pull.py`: `post_save` receiver on `Events` for
   manual (`src_id=skillcorner`) period start/end events → one `on_commit(robust=True)` pull per match per
   transaction (dedupe reads `connection.run_on_commit`). `HeimspielInstructionsPuller` accepts `heimspiel` and
