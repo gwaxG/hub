@@ -42,3 +42,16 @@ Findings from tasks 4773 / 4901 / 4902 (Dec 2026), read from wilson `server/gaff
 - Gaffer PUT rewrite (`match_timeline_sync._create_game_events`) keeps `timing_precision` for an event sent
   back without timestamp and sets `reviewed` once any timestamp is sent.
 - Gaffer read: `_wire_fields` in `server/gaffer/services/match_videos_read.py` has the `Events` row.
+
+## wilson!3091 design (Heimspiel pull button, 4901 + 4902 BFF)
+
+- `heimspielInstructionsPull` (GET + PUT response) and `POST gaffer/matches/<pk>/pull-heimspiel-instructions/`
+  share one availability function in `server/gaffer/services/heimspiel_instructions_pull.py`.
+- Read-only guards first (matching, video-provider lineup, prerequisites, instructions present, other-source
+  events, 11 starters), then the Heimspiel fetch, then the son events step inside one `transaction.atomic`;
+  the core's failure report is mapped to gaffer business errors and raised (rollback).
+- Traps found: dpc raises `KeyError('competition')` when Heimspiel answers 200 `[]` for an unknown id; any
+  non-period event from another source (operator yellow card) makes the son core refuse
+  (`AlreadyExistingEventsFromAnotherProviderException`); httpx timeouts in the core are not wrapped by son.
+- `approximateTiming`: `minute` = stored offset clamped at 0, `period_end` = stored + 60 s.
+- QA needs a video row: a fake V1 `api_video` row avoids Vidic (Gaffer reads and the Vidic push use V2 only).
