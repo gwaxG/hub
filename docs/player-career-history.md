@@ -1,52 +1,88 @@
 ---
-repo: [wilson, football-metadata-service]
-mr: [wilson!3068, football-metadata-service!31]
-verified_at: 2026-12-16
-source: [https://app.notion.com/p/4306552a98c981c3b989eebc381f291b, https://app.notion.com/p/4306552a98c9816685c9d2958435fb43]
+repo: [wilson, football-metadata-service, football-metadata-service-client]
+mr: [wilson!3068, wilson!3100, football-metadata-service!31, football-metadata-service-client!16]
+verified_at: 2026-12-22
+source: [https://app.notion.com/p/4306552a98c981c3b989eebc381f291b, https://app.notion.com/p/4306552a98c9816685c9d2958435fb43, https://skillcorner.slack.com/archives/C09QC1QHQTX/p1797850293604169]
 ---
 
 # Player career history (Heimspiel team_person)
 
 Tickets [4699](https://app.notion.com/p/4306552a98c981c3b989eebc381f291b) (field + API) and
 [4703](https://app.notion.com/p/4306552a98c9816685c9d2958435fb43) (refresh in the cron).
-Both MRs by Tayeb Benterki, open on 2026-12-14, reviewer andrei.mitriakov.
+Started by Tayeb Benterki, taken over by andrei.mitriakov. State on 2026-12-22: wilson!3068,
+wilson!3100, FMS!31 and client!16 merged on 2026-12-21; client release MR !18 (v0.6.0) open;
+prod backfill run by hand after the 3100 deploy.
 
-## wilson!3068 (son 0.114.0)
+## Rules (ticket, "Update following QA" tab overrides "Initial specs")
 
-- `Player.career_history` JSONField, migration `0296_player_career_history` (renumbered: main took 0295), `db_default=[]`
-  so lambdas on older son still insert.
-- `son/clients/provider/player_career_history.py`: `heimspiel_team_lookup()` loads all
-  Heimspiel `TeamMatching` once per run (keyed by `provider_team_id` str);
-  `build_career_history(PersonProfile.career, teams)` → `{team: {id, name, gender}, start, end}`,
-  unmapped / no team → `{id: null, name: "Unknown", gender: null}`, Heimspiel order, no dedupe.
-- API: last field of `/players/` + `/players/{id}/`, staff-only via `STAFF_ONLY_FIELDS`.
-- Cron: `_update_career_history` inside `update_player_attributes`; rebuilt every run, written
-  (and `updated_at` moved, history row written) only on diff; failed `/person` keeps the list.
-- `backfill_player_career_history` command: writes with `updated_at=F('updated_at')` (no
-  last_modified move), own retry on 429/5xx/timeout. Run before the next Tuesday cron.
-- Known gaps (follow-up tickets): unparsable dates not logged with raw value (dpc drops it);
-  cron has no backoff on 429/5xx.
+- Source: Heimspiel `/person` `team_person`; `team.id`, `role.group`, `start`, `end` are read.
+  Only `role_group == "Athletes"` spells are kept (PM decision on Slack after Lucien's review,
+  wilson!3100). Scan of 3,200 matched players on mr-3068: 1 real `Coaches` spell (player 16688),
+  3 players with spells that have **no** role group, apparently youth/reserve teams (987721,
+  987678, 1065162), which the strict filter drops. Question to the PM whether to keep no-role
+  spells (drop only Coaches/Management/Referees) was open on 2026-12-21. Any rule change needs
+  a full backfill again (or waits for the Tuesday cron, which rebuilds every player).
+- Entry: `{team: {id, name}, start, end}`; unmapped team → `{id: null, name: "Unknown"}`.
+  No `gender` (removed after QA).
+- Sort by start then end; merge consecutive stints of the same **Heimspiel** team (wilson!3100:
+  different unmapped clubs stay separate Unknown rows; a stint with no team never merges; a team
+  has one Heimspiel matching, so mapped teams behave as before) when both dates are set and `next.start <= prev.end + 1 calendar month`; overlaps merge;
+  merged end = latest, or null if one is null. Player 698102: 5 stints → 3 entries.
 
-## football-metadata-service!31 (draft)
+## wilson!3068 (son 0.116.0)
 
-- `player.career_history` JSONB (alembic `005`), the one in-place updated field of the mirror
-  (ADR 0012). Each ingestion run: `read_career_histories()` (wilson non-empty lists) vs local,
-  diff written in one executemany; dropped in wilson → emptied (only for ids this run saw).
-- Served on `PlayerDetail` only, to any authenticated caller (no staff notion in FMS).
-- Needs son >= 0.114.0 bump before merge; the Hub sees it only after a
-  `football-metadata-service-client` release + orion reading `detail.career_history`.
+- Table `PlayerCareerHistory` (migration `0296_playercareerhistory`), not a JSONField: nothing
+  changes on `api_player`, so lambdas on older son are unaffected for reads and inserts.
+  The FKs have no `ON DELETE` in the DB (Django cascades in Python): rolling the image back
+  after the backfill breaks player/team delete and merge → migrate `api` back to `0295` or
+  empty the table first.
+- `son/clients/provider/player_career_history.py`: `build_career_history` (sort + merge),
+  `replace_career_history` (delete + bulk_create, one block), `career_history_as_json` (ISO
+  dates for the `PlayerMetadataUpdateHistory.updated_fields` JSONField).
+- API: last field of `/players/` and `/players/{id}/`, staff-only.
+- Cron (`update_players_metadata`, Tuesdays 09:00 UTC) rebuilds it; writes and records a
+  `PLAYER_INFO_UPDATED` history row only on a diff.
+- `backfill_player_career_history`: stints are their own rows, so `last_modified` never moves
+  (customers sync on `last_modified__gte`). Each player in its own transaction after the
+  cron's `_ensure_identity_unchanged` (matching row FOR UPDATE): a merged/deleted player ends
+  as `skipped`, only a team deleted meanwhile fails at commit (`failed`); the run goes on.
+  Prints `checkpoint: resume with --after-matching-id <id>` every 500 players; `--missing-only`
+  retries players with no stints. Measured on custom stack mr-3068: about 1–3 min per 1000
+  players, so roughly 5 h for ~102k in prod: start it before the Tuesday cron.
 
-## Review points raised (2026-12-14)
+## wilson!3100 (son 0.117.1)
 
-- wilson MR has merge conflicts; check migration number.
-- Cron moves `last_modified` for a staff-only field: one team rename/mapping touches every
-  player who played there → client re-pulls. Ticket asks for it; confirm with PM.
-- Retry duplicated in backfill, missing in cron → move into `_fetch_profiles` / dpc client.
-- Team lookup dict is last-wins without `order_by` if a Heimspiel team id has several
-  `TeamMatching` rows; check uniqueness.
-- FMS loads all histories (~100k) into memory each run; ingestion pod is memory-tight.
+- Athletes-only filter + merge on the Heimspiel team id, in `build_career_history`. Ethan
+  Mbappé ticket example: 9 stints → 8 rows (was 4). Verified with a throwaway command on
+  mr-3068: 387 of the first ~1,000 stored players had merged Unknown rows that now split.
+- Backfill must run **without** `--missing-only` after a rule change, or players that already
+  have stints are skipped. Two backfills at once can hit the unique `order` (→ `failed`).
 
-## Takeover 2026-12-15/16 (state: ~/.cache/skillcorner-dev/player-career-history-4699)
+## football-metadata-service!31
+
+- Mirrors the rows in its own `player_career_history` table (ADR 0012); team name refreshed
+  from wilson. Pinned `son>=0.116.0` (0.114.0 was never released: wilson skipped to 0.115.x).
+  The clearing scope (`mirrored`) is read before the wilson read, so an overlapping run never
+  empties a player it just created. No filter logic: wilson's rows are copied as they are.
+- Prod ingestion CronJob `ingest-metadata`, daily 10:00 Europe/Paris (chart repo
+  `devops/argocd/platform-services/football-metadata-service`, `environments/prod/values.yaml`),
+  namespace `football-metadata-service-prod`. Its log prints `Career histories: N from wilson |
+  M updated`. No chart change was needed for this feature.
+
+## football-metadata-service-client!16
+
+- `PlayerDetail.career_history` (`CareerHistoryEntryPublic`, `CareerHistoryTeamPublic`).
+  Repo uses the accumulated release flow ([cicd-release accumulated release](cicd-release-accumulated-release.md)):
+  no version bump in the MR; the release bot's MR !18 cuts 0.6.0.
+
+## Rollout order
+
+wilson!3068 + wilson!3100 merge → prod deploy (migration 0296, son 0.117.1) → backfill (full,
+~5 h, before the Tuesday cron) → FMS picks the rows at its next daily run → client release
+MR !18 → consumers. FMS!31 and the client do not depend on wilson!3100 and could merge in any
+order.
+
+## Lessons from the takeover (2026-12-15/16, state: ~/.cache/skillcorner-dev/player-career-history-4699)
 
 - **son version race:** main released 0.112.0 then 0.113.0 while the MR sat open, each time with
   the same bump as the branch. A clean merge hides it (identical line), but the merge then tags no
@@ -62,11 +98,7 @@ Both MRs by Tayeb Benterki, open on 2026-12-14, reviewer andrei.mitriakov.
 - **QA result (1000 players):** backfill filled 1000/1000, `updated_at` untouched; cron rebuilt exactly the
   84 seeded histories (Unknown→mapped, transfer, end date, team rename) and moved `updated_at` only for them;
   staff-only on detail and list. ~43% of stints are `Unknown` (youth teams mostly unmapped).
-- Domain points for the PO: coach stints are not filtered (no role filter); loans overlap the parent club
-  unlabelled; team gender comes from `Team.gender`, often blank → `gender: null` on mapped teams.
+- Domain point for the PO: loans overlap the parent club, unlabelled.
   `TeamMatching`/`PlayerMatching` are unique both ways, so the last-wins lookup concern is moot.
-- Follow-ups kept by the user: cron retry/backoff (Notion 4336552a98c9819c94b3c639b186bc6f), unparsable
-  date logging in dpc (Notion 4336552a98c981e184e4d6a65f982254).
-- FMS!31: released separately after wilson. Branch carries a QA prerelease lock pin (`fda22d4`, son
-  0.113.0a0) to replace with the final `son>=0.114.0` lock. FMS cannot deploy to custom stacks
-  (CI `validate-env` allows dev/prod only, GitOps from main).
+- Follow-ups kept by the user: cron retry/backoff ([Notion](https://app.notion.com/p/4336552a98c9819c94b3c639b186bc6f)), unparsable
+  date logging in dpc ([Notion](https://app.notion.com/p/4336552a98c981e184e4d6a65f982254)).
