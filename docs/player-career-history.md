@@ -75,6 +75,21 @@ prod backfill run by hand after the 3100 deploy.
   Repo uses the accumulated release flow ([cicd-release accumulated release](cicd-release-accumulated-release.md)):
   no version bump in the MR; the release bot's MR !18 cuts 0.6.0.
 
+## Hide the contract end (task 4985, wilson!3102 + FMS!33, open 2026-12-22)
+
+[Ticket 4985](https://app.notion.com/p/43e6552a98c9813f82e0c509e6723ee8): the furthest `end` is in practice the
+Heimspiel contract end, not to be exposed yet. Read-time rule, DB untouched: max of the **non-null** ends (null
+ends ignored, user decision); if `>= today` (UTC) every entry tied at that end is served with `end: null`.
+Not "last entry": `order` sorts by start, so e.g. a first-team stint can end after the reserve-team one.
+
+- wilson: `hide_contract_end` in `son/serializers/player_career_history_serializer.py`, applied by a
+  `list_serializer_class` (reuses the staff prefetch, no extra query). Works on DRF ISO date strings, so a
+  `REST_FRAMEWORK['DATE_FORMAT']` override would break it silently. son 0.117.2.
+- FMS: a wilson serializer change never reaches FMS — it mirrors raw rows through the son ORM — so FMS has its
+  own copy of the rule in `app/schemas/player.py`, called once in `_to_detail` (detail only; the list has no
+  career_history). Its API path imports no son, so a shared son function was rejected (Django in FMS + two releases).
+- Output changes when a stint end crosses today without any `updated_at` move.
+
 ## Rollout order
 
 wilson!3068 + wilson!3100 merge → prod deploy (migration 0296, son 0.117.1) → backfill (full,
