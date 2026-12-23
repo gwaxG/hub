@@ -82,23 +82,26 @@ Second attempt after !3091. QA passed 40/40 on mr-3105 at bbb898a7f (verifier no
 - Follow-up after merge: repin son in `create_matches_from_heimspiel_for_competition_edition` and
   `create_matches_from_provider_for_competition_edition`.
 
-### Backend review of wilson!3105 (2026-12-23, at 15bc8cb71, not posted, not applied)
+### Backend review of wilson!3105 (2026-12-23, at 15bc8cb71, not posted)
 
-- The son diff (+324/-103) can shrink to +67/-27: a scratch version passed main's son suites and adapted Gaffer
-  tests (248 passed; real concurrency untested). Reasons, guards, Heimspiel fetch, period-start check and
-  shoot-out filter move to the Gaffer service; `retrieve_heimspiel_events` stays as on main.
-- What must stay in son: `provider_match_details` argument on `create_match_events`, the Match lock after the
+- APPLIED on the branch the same day: the son diff went from +324/-103 to +67/-27. Guards, Heimspiel fetch,
+  period-start check and shoot-out filter now live in the Gaffer service; `retrieve_heimspiel_events` is as on main
+  and `HeimspielEventsPull` is gone (supersedes the son 0.118.0 bullets above). Real concurrency untested; the
+  40/40 QA ran before this change.
+- What stays in son: `provider_match_details` argument on `create_match_events`, the Match lock after the
   fetch and before the conflict check, the Heimspiel-only conflict/replace rule, rollback on any non-success,
   the operator-position rule, `by_provider_match_id` on `push_match_events_to_vidic`.
 - Tradeoff: without the son shoot-out filter, a shoot-out red card fails the cron's events step, as on main.
 - `_has_operator_position` has no provider check: a Forest SICS refresh with "Overwrite" keeps the substitute's
-  old position (main gives the outgoing player's). Proven by a test; limit it to Heimspiel.
+  old position (main gives the outgoing player's). Fixed on the branch: Heimspiel only.
 - The POST makes 3 sequential Heimspiel calls of up to 50 s under `match_videos_lock` (session advisory lock),
   against CloudFront's 60 s: a 504 can reach the operator while the pull still writes.
 - With a video-provider lineup the button is available but always answers 409 (4901 wording; 4773 wants it only
   where Heimspiel supplies the lineups).
 - Both match-creation lambdas pin son 0.117.3: the cron takes no Match lock until they are repinned.
-- An MCS already marked `match_not_covered` refuses the manual pull without asking Heimspiel again.
+- An MCS already marked `match_not_covered` refused the manual pull without asking Heimspiel again: fixed.
+- Still open: the POST timeout, the button on video-provider lineups, the lambda repin.
+- `uvx ty check --update-baseline` in a local venv drops unrelated entries: keep only the changed files' entries.
 
 ### Testing a wilson variant without touching the branch
 
