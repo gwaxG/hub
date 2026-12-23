@@ -1,6 +1,6 @@
 ---
 repo: [wilson, gaffer]
-mr: [wilson!3091, gaffer!199, wilson!2878, wilson!3103]
+mr: [wilson!3091, gaffer!199, wilson!2878, wilson!3103, wilson!3105, gaffer!201]
 verified_at: 2026-12-23
 ---
 
@@ -81,6 +81,31 @@ Second attempt after !3091. QA passed 40/40 on mr-3105 at bbb898a7f (verifier no
   `create_match_events`, or a SICS timeout escapes the cron step and its MCS save.
 - Follow-up after merge: repin son in `create_matches_from_heimspiel_for_competition_edition` and
   `create_matches_from_provider_for_competition_edition`.
+
+### Backend review of wilson!3105 (2026-12-23, at 15bc8cb71, not posted, not applied)
+
+- The son diff (+324/-103) can shrink to +67/-27: a scratch version passed main's son suites and adapted Gaffer
+  tests (248 passed; real concurrency untested). Reasons, guards, Heimspiel fetch, period-start check and
+  shoot-out filter move to the Gaffer service; `retrieve_heimspiel_events` stays as on main.
+- What must stay in son: `provider_match_details` argument on `create_match_events`, the Match lock after the
+  fetch and before the conflict check, the Heimspiel-only conflict/replace rule, rollback on any non-success,
+  the operator-position rule, `by_provider_match_id` on `push_match_events_to_vidic`.
+- Tradeoff: without the son shoot-out filter, a shoot-out red card fails the cron's events step, as on main.
+- `_has_operator_position` has no provider check: a Forest SICS refresh with "Overwrite" keeps the substitute's
+  old position (main gives the outgoing player's). Proven by a test; limit it to Heimspiel.
+- The POST makes 3 sequential Heimspiel calls of up to 50 s under `match_videos_lock` (session advisory lock),
+  against CloudFront's 60 s: a 504 can reach the operator while the pull still writes.
+- With a video-provider lineup the button is available but always answers 409 (4901 wording; 4773 wants it only
+  where Heimspiel supplies the lineups).
+- Both match-creation lambdas pin son 0.117.3: the cron takes no Match lock until they are repinned.
+- An MCS already marked `match_not_covered` refuses the manual pull without asking Heimspiel again.
+
+### Testing a wilson variant without touching the branch
+
+- `git archive <sha> server pyproject.toml | tar x -C <scratch>`, then run the worktree's `.venv` pytest from the
+  copy with `PYTHONPATH=$PWD/server`: it wins over the editable install.
+- Two runs at once need separate databases: one plain run (`test_skilldata`), one with `-n 2` (`_gw0`, `_gw1`).
+- Several PUTs in one Gaffer test trip zeal's N+1 detection (a 500): one save per test, or `zeal_ignore()`.
 
 ### QA on a custom stack
 
