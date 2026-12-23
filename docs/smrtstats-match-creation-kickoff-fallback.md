@@ -1,7 +1,7 @@
 ---
 repo: [wilson, data-provider-clients]
 mr: [wilson!3064, data-provider-clients!60]
-verified_at: 2026-12-22
+verified_at: 2026-12-23
 ---
 
 # SmrtStats match creation: kickoff time fallback
@@ -89,3 +89,19 @@ Ticket [4774](https://app.notion.com/p/4326552a98c9810a876afd07c6e73ff6).
 - Not checked: created match count and closure of the open errors need the prod DB. `skcr-prod-aurora` is
   publicly accessible (reader `skcr-prod-aurora-cluster.cluster-ro-…`, creds in Secrets Manager `/prod/wilson/DB_CREDS`,
   tables `api_*`), but the auto mode classifier blocks direct prod DB queries: the user must approve.
+
+## Prod check after 48 h (2026-12-23)
+
+- Creation works: `FailedToGetBasicMatchInfoException` 596 → 0 (48 h before vs after). Of 122 provider ids blocked in the
+  24 h before the deploy, 112 now have a new match (id >= 2105100), 7 already had one, 3 log no creation error.
+  The ticket example 756076 is match 2105140.
+- **Gap: no lineup until the video exists.** 99 of the 127 new matches without a video log
+  `FailedToFetchLineupsDetailsException`; all 127 log `FailedToFetchPeriodTimesException` (normal: no video offsets).
+  The "No videos found" body still has the lineup (11 + 11), substitutions, goals and cards (3 matches read live), but
+  `SmrtStatsApiClient.get_match_details` parses it as `AdvancedVideos`, which requires `videos`, `offsets`, `match_id`,
+  `match_date` and the team ids/names → `ValidationError`. Ticket 4774 step 4 expected the lineup to load.
+  A fix belongs in dpc; event times need `offsets`, so only the lineup is safe to load without a video.
+- Method: the old error lines do not carry the provider id. Take the last `advanced/videos/<id>` call of the same
+  `requestId`; the new match id is in the "Video completeness check failed" lines (`match_id` + provider id in `error`).
+  Timestamps have a 1 s resolution, so a few ids are attributed wrongly.
+- Not checked: the stored `date_time` of the new matches (needs the prod DB).
