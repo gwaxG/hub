@@ -86,8 +86,8 @@ Second attempt after !3091. QA passed 40/40 on mr-3105 at bbb898a7f (verifier no
 
 - APPLIED on the branch the same day: the son diff went from +324/-103 to +67/-27. Guards, Heimspiel fetch,
   period-start check and shoot-out filter now live in the Gaffer service; `retrieve_heimspiel_events` is as on main
-  and `HeimspielEventsPull` is gone (supersedes the son 0.118.0 bullets above). Real concurrency untested; the
-  40/40 QA ran before this change.
+  and `HeimspielEventsPull` is gone (supersedes the son 0.118.0 bullets above). QA redone at 1215464bf: 45/45
+  steps, responses equal to the run before the move, real concurrency proven (5 buttons, button vs cron step).
 - What stays in son: `provider_match_details` argument on `create_match_events`, the Match lock after the
   fetch and before the conflict check, the Heimspiel-only conflict/replace rule, rollback on any non-success,
   the operator-position rule, `by_provider_match_id` on `push_match_events_to_vidic`.
@@ -112,6 +112,10 @@ Second attempt after !3091. QA passed 40/40 on mr-3105 at bbb898a7f (verifier no
 
 ### QA on a custom stack
 
+- Repeatable QA for !3105: `~/qa/mr_3105/scripts/run_all.sh` (DB reset, plan, concurrency, comparison with the previous
+  run). To compare two runs, sort `players`, `matchings`, `warnings` and lineups: these API lists have no order.
+- Extra-time happy path: match 2101702 pulls 28 instructions once Heimspiel player 2205654 (duplicate of 959275) is
+  matched. No video-less NCAA match offers a usable red card.
 - The mr stack DB is a prod snapshot wired to prod Vidic; 606/621 NCAA HS matches have a V2 video, so use
   video-less matches plus a fake V1 `Video` row (Gaffer Vidic code reads V2 only).
 - The stack Aurora allows listed IPs only (security group on the cluster): a new home IP times out until the
