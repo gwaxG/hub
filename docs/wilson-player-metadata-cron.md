@@ -1,7 +1,7 @@
 ---
 repo: [wilson, football-metadata-service]
-mr: [wilson!2824, wilson!2832]
-verified_at: 2026-11-19
+mr: [wilson!2824, wilson!2832, wilson!3104, data-provider-clients!63]
+verified_at: 2026-12-23
 ---
 
 # Wilson Heimspiel player metadata cron & source stamping
@@ -40,3 +40,15 @@ The Heimspiel → player metadata sync lives in **wilson**, not FMS. FMS `python
   Dry run by default. It fixes wrong Heimspiel matchings (stamped `skillcorner` + `manually_set`), sets birthdays
   per verdict and locks `birthday_source=skillcorner`. Conflicts land in `issues` in the outcome CSV, not in the DB.
   The user runs it themself; the backfill branch is not to be merged.
+
+## /person retries (dpc 1.18.1+, wilson!3104)
+
+- The Heimspiel client retries `raw_person` on 429 and 5xx: `@retry(max_retries=3, on_status='429,500-599')`
+  (data-provider-clients!63). Timeouts, connection resets and empty bodies are **not** retried.
+- fitrequest's `retry` calls `tenacity.retry` without `reraise`, so spent retries raise
+  `tenacity.RetryError`, not `HTTPStatusError`. `repr(RetryError)` hides the status code.
+- wilson!3104 (open 2026-12-23, son 0.117.4): `unwrap_retry_error` in `son/clients/provider/player_metadata_sync.py`
+  takes `last_attempt.exception()`; the cron history and both backfills
+  (`backfill_player_career_history`, `backfill_player_nationalities`) use it. The backfills lost their own
+  retry loops, so a timeout is tried once and ends `unreachable`.
+- Other `get_person_profile` users (FMS ingestion) still get the raw `RetryError` until dpc unwraps it itself.
