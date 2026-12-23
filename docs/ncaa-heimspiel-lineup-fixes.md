@@ -1,7 +1,7 @@
 ---
 repo: [wilson, data-provider-clients]
 mr: [wilson!3062, wilson!3065, wilson!3076, wilson!3080, wilson!3066, wilson!3064, data-provider-clients!60]
-verified_at: 2026-12-18
+verified_at: 2026-12-23
 source:
   - https://skillcorner.slack.com/archives/C04GQ2WFH6V/p1796916085876599
   - https://skillcorner.slack.com/archives/C04GQ2WFH6V/p1797265985448569
@@ -21,7 +21,7 @@ uses to import subs and red cards (instructions). Several fixes, tracked in
 |---|---|---|---|
 | 4772 | Re-entries: subs import overwrote a starter's 00:00 start_time with the return time | wilson!3062 (son 0.111.1), lambdas relock wilson!3065 | merged, prod |
 | 4748 | Gaffer save turned no-position starters into SUBs | wilson!3076 (back, son 0.111.2), front on `feat/tbd-starters-lineup` (Matthias), lambdas relock on son 0.112.0 wilson!3080 | merged, not tested end to end |
-| 4773 | Create instructions right after a manual video add + BO "pull instructions" button | none yet | To Do (Andrei; Marthe/Matthias for the button) |
+| 4773 | Create instructions right after a manual video add + BO "pull instructions" button | wilson!3105, gaffer!201 (drafts, QA passed) | In Progress (front 4901: Matthias) |
 | 4847 | Split `lineup_provider` / `instructions_provider` so Gaffer lineup edits don't block Heimspiel instructions | none (premise not reproduced, see below) | To Do, to re-scope with Mohamed |
 | 4774 | SmrtStats: create matches from `/fixtures` when `/advanced/videos` has no metadata | dpc!60, wilson!3064 (draft) | in review, low priority |
 

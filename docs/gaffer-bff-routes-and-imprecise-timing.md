@@ -1,7 +1,7 @@
 ---
 repo: [wilson, gaffer]
 mr: [wilson!3091, gaffer!199, wilson!2878, wilson!3103]
-verified_at: 2026-12-22
+verified_at: 2026-12-23
 ---
 
 # Gaffer BFF: new routes and Heimspiel imprecise timing on read
@@ -59,6 +59,38 @@ Findings from tasks 4773 / 4901 / 4902 (Dec 2026), read from wilson `server/gaff
 - No proxy change (GET/PUT pass through). Front: gaffer-front `feat/heimspiel-imprecise-timing-banner` (Matthias).
 - Tests run from the wilson root with `UV_PYTHON=3.13.4`; `uv run` inside `server/` builds a Python 3.14
   venv that fails on psycopg-binary.
+
+## wilson!3105 + gaffer!201: Heimspiel instructions pull (4773 + 4901 BFF, Dec 2026, drafts)
+
+Second attempt after !3091. QA passed 40/40 on mr-3105 at bbb898a7f (verifier note on the MR).
+
+- Decisions (user): "already present" = any sub or sending-off from any source; yellow cards and goals never
+  block and are never deleted; on a `skillcorner` lineup an incoming sub keeps an operator-set position;
+  Heimspiel unfinished / not covered = 409 `heimspiel_instructions_not_available` with its own detail;
+  auto-trigger on the Gaffer PUT only (period starts changed, `heimspiel` lineup, 5 s Heimspiel timeout,
+  never fails the PUT); Forest stays on the cron. Unmatched Heimspiel player -> 500, kept for now (follow-up).
+- son 0.118.0: `retrieve_heimspiel_events` returns `HeimspielEventsPull(reason, added_count, ...)`. Heimspiel
+  is fetched once before the lock; guards re-checked under `Match.select_for_update(no_key=True)`.
+  `create_match_events` takes the same lock (fetch first) for every provider; Forest refresh locks the Match
+  first too (same lock order, no deadlock).
+- The D1 filter, own-src full replace, shoot-out skip and per-period start check are scoped to
+  METADATA_ONLY providers; SICS/SmrtStats unchanged except whole-pass rollback on failure.
+- A successful pull must push to Vidic (`push_match_events_to_vidic(..., by_provider_match_id=False)`):
+  Gaffer reads instruction timestamps from Vidic only, so without it the next save breaks.
+- Moving the provider fetch out of the core's try lost the catch-all: keep `except Exception` around it in
+  `create_match_events`, or a SICS timeout escapes the cron step and its MCS save.
+- Follow-up after merge: repin son in `create_matches_from_heimspiel_for_competition_edition` and
+  `create_matches_from_provider_for_competition_edition`.
+
+### QA on a custom stack
+
+- The mr stack DB is a prod snapshot wired to prod Vidic; 606/621 NCAA HS matches have a V2 video, so use
+  video-less matches plus a fake V1 `Video` row (Gaffer Vidic code reads V2 only).
+- The stack Aurora allows listed IPs only (security group on the cluster): a new home IP times out until the
+  user adds it. ECS exec is off and Common-Role has no `ecs:RunTask`.
+- Heimspiel event descriptions are `'Player Substitution'` / `'Red Card'` (son `ProviderEventType`).
+- Many NCAA matches have a Heimspiel sub on a player without a matching or outside the lineup, and OT subs in
+  period 3 (a 2-period PUT then gives `pull_unavailable`).
 
 ## wilson!3091 design (Heimspiel pull button, 4901 + 4902 BFF) — CLOSED UNMERGED 2026-12-22
 
