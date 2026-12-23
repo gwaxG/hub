@@ -49,3 +49,17 @@ Wilson env               gaffer1-4, e2e, dev, personal envs, or mr-<n> (gaffer A
   instructions from the DB, leaving out imprecise ones (`minute`, `period_end`, `untimed`). Gaffer reads
   event timestamps from Vidic, so this is how seeded imprecise events lose their timestamp.
 - 4902 seed (match 2100375, Stanford - Cal, Xeatre video): script and test guide kept in `hub/tmp/4902-e2e/`.
+
+## UI QA with screenshots (done 2026-12-23)
+
+- A Gaffer login can be reused headless: open a headed Playwright `launch_persistent_context` once for the
+  user to log in (needs the display, so outside the command sandbox), then run each step headless with the
+  same profile inside the sandbox and save `page.screenshot` files. Pin `UV_PYTHON=3.13.4`: uv's default
+  free-threaded 3.14 segfaults (exit 139) on `sync_playwright`. A long-running exec server was refused by the
+  auto-mode classifier; one short script per step works.
+- A Gaffer multi-video save **rewrites every instruction row with a new id**: seed/reset scripts must find
+  events by their players, not by id.
+- Seed data must keep the lineup consistent: an untimed re-entry followed by an imprecise sub-out of the same
+  player makes Gaffer refuse the save (`sub_out_player_not_in_field`), because the imprecise event keeps its
+  approximate frame and the untimed one has none.
+- Result for 4902: 11/11 acceptance criteria passed; proofs and screenshots in `~/qa/mr_3103/`.
