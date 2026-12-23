@@ -101,6 +101,11 @@ Ticket [4774](https://app.notion.com/p/4326552a98c9810a876afd07c6e73ff6).
   `SmrtStatsApiClient.get_match_details` parses it as `AdvancedVideos`, which requires `videos`, `offsets`, `match_id`,
   `match_date` and the team ids/names → `ValidationError`. Ticket 4774 step 4 expected the lineup to load.
   A fix belongs in dpc; event times need `offsets`, so only the lineup is safe to load without a video.
+- **None of the 127 has a complete lineup** (all fail the lineup completeness check at their last run). The other 28 are all
+  CE 1259 and never call the provider for the lineup: `_create_lineups_core` fails before it, silently. It logs only
+  `OperationException`s; any other exception goes only to `MatchCreationStatus.error_lineup`. Heimspiel does not run on
+  CE 1259, so the likely cause is `CompetitionMatching.objects.get(...)` (missing or multiple row), not confirmed in the DB.
+- A SmrtStats match gets its lineup when the video exists: the full payload then passes `AdvancedVideos`.
 - Method: the old error lines do not carry the provider id. Take the last `advanced/videos/<id>` call of the same
   `requestId`; the new match id is in the "Video completeness check failed" lines (`match_id` + provider id in `error`).
   Timestamps have a 1 s resolution, so a few ids are attributed wrongly.
